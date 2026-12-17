@@ -55,7 +55,9 @@ const createTransaction = async ({
     });
 
     if (!portfolio) {
-        throw new Error("Portfolio not found");
+       const error = new Error("Portfolio not found");
+    error.statusCode = 404;
+    throw error;
     }
 
     // 3. Verify asset.
