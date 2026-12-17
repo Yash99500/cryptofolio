@@ -6,7 +6,7 @@ import morgan from "morgan";
 
 import transactionRoutes from "./routes/transactionRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
-
+import portfolioRoutes from "./routes/portfolioRoutes.js";
 
 const app = express();
 
@@ -43,5 +43,6 @@ app.use((err, req, res, next) => {
         message: err.message || "Internal server error"
     });
 });
+app.use("/api/v1/portfolios", portfolioRoutes);
 
 export default app;
