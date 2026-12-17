@@ -6,11 +6,11 @@ import {
     sellAsset
 } from "../controllers/transactionController.js";
 
-import devAuth from "../middleware/devAuth.js";
+import protect from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-router.post("/buy", devAuth, buyAsset);
-router.post("/sell", devAuth, sellAsset);
+router.post("/buy", protect, buyAsset);
+router.post("/sell", protect, sellAsset);
 
 export default router;
