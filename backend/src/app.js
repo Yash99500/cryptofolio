@@ -7,6 +7,7 @@ import morgan from "morgan";
 import transactionRoutes from "./routes/transactionRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import portfolioRoutes from "./routes/portfolioRoutes.js";
+import assetRoutes from "./routes/assetRoutes.js";
 
 const app = express();
 
@@ -44,5 +45,6 @@ app.use((err, req, res, next) => {
     });
 });
 app.use("/api/v1/portfolios", portfolioRoutes);
+app.use("/api/v1/assets", assetRoutes);
 
 export default app;
