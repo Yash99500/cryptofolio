@@ -13,6 +13,70 @@ const toDecimal128 = (value) => {
     );
 };
 
+export const getTransactionHistory = async ({
+    portfolioId,
+    userId,
+    page = 1,
+    limit = 20,
+    sort = "desc"
+}) => {
+    // 1. Validate pagination
+    const parsedPage = Number(page);
+    const parsedLimit = Number(limit);
+
+    if (
+        !Number.isInteger(parsedPage) ||
+        !Number.isInteger(parsedLimit) ||
+        parsedPage < 1 ||
+        parsedLimit < 1 ||
+        parsedLimit > 100
+    ) {
+        throw new Error("Invalid pagination parameters");
+    }
+
+    if (!["asc", "desc"].includes(sort)) {
+        throw new Error("Invalid sort order");
+    }
+
+    // 2. Verify portfolio ownership
+    const portfolio = await Portfolio.findOne({
+        _id: portfolioId,
+        userId
+    });
+
+    if (!portfolio) {
+        throw new Error("Portfolio not found");
+    }
+
+    // 3. Calculate pagination
+    const skip = (parsedPage - 1) * parsedLimit;
+
+    const sortOrder = sort === "asc" ? 1 : -1;
+
+    // 4. Fetch transactions and total count
+    const [transactions, total] = await Promise.all([
+        Transaction.find({ portfolioId })
+            .populate("assetId", "name symbol imageUrl")
+            .sort({ occurredAt: sortOrder, _id: sortOrder })
+            .skip(skip)
+            .limit(parsedLimit)
+            .lean(),
+
+        Transaction.countDocuments({ portfolioId })
+    ]);
+
+    // 5. Return paginated result
+    return {
+        transactions,
+        pagination: {
+            page: parsedPage,
+            limit: parsedLimit,
+            total,
+            totalPages: Math.ceil(total / parsedLimit)
+        }
+    };
+};
+
 const createTransaction = async ({
     userId,
     portfolioId,

@@ -1,6 +1,24 @@
 
 import createTransaction from "../services/transactionService.js";
+import { getTransactionHistory } from "../services/transactionService.js";
+export const getTransactions = async (req, res, next) => {
+    try {
+        const result = await getTransactionHistory({
+            portfolioId: req.params.portfolioId,
+            userId: req.user._id,
+            page: req.query.page || 1,
+            limit: req.query.limit || 20,
+            sort: req.query.sort || "desc"
+        });
 
+        res.status(200).json({
+            success: true,
+            ...result
+        });
+    } catch (error) {
+        next(error);
+    }
+};
 export const buyAsset = async (req, res, next) => {
     try {
         const {
