@@ -1,6 +1,7 @@
 
 import Asset from "../models/Asset.js";
 import marketDataRequest from "../config/marketData.js";
+import { getRedisClient } from "../config/redis.js";
 
 // A. Search external cryptocurrency catalog
 export const searchAssets = async (query) => {
@@ -61,11 +62,37 @@ export const saveAsset = async ({
 };
 
 // C. Get current market prices
+
 export const getMarketPrices = async ({
     currency = "usd",
     page = 1,
     perPage = 20
 }) => {
+
+    const redis = getRedisClient();
+
+    // 1. Generate a unique cache key.
+    const cacheKey =
+        `crypto:prices:${currency}:${page}:${perPage}`;
+
+    // 2. Check Redis.
+    if (redis) {
+        try {
+            const cachedData = await redis.get(cacheKey);
+
+            if (cachedData) {
+                console.log("CACHE HIT:", cacheKey);
+                return JSON.parse(cachedData);
+            }
+
+        } catch (error) {
+            console.error("Redis read failed:", error.message);
+        }
+    }
+
+    console.log("CACHE MISS:", cacheKey);
+
+    // 3. Fetch asset identifiers from MongoDB.
     const assets = await Asset.find({
         isActive: true
     }).select("providerId");
@@ -74,13 +101,17 @@ export const getMarketPrices = async ({
         return [];
     }
 
-    const ids = assets.map(asset => asset.providerId).join(",");
+    const ids = assets.map(
+        asset => asset.providerId
+    ).join(",");
 
+    // 4. Fetch fresh prices from CoinGecko.
     const result = await marketDataRequest(
         `/coins/markets?vs_currency=${encodeURIComponent(currency)}&ids=${encodeURIComponent(ids)}&order=market_cap_desc&per_page=${perPage}&page=${page}&sparkline=false`
     );
 
-    return result.map(coin => ({
+    // 5. Transform provider response.
+    const prices = result.map(coin => ({
         id: coin.id,
         name: coin.name,
         symbol: coin.symbol.toUpperCase(),
@@ -90,4 +121,21 @@ export const getMarketPrices = async ({
         totalVolume: coin.total_volume,
         priceChange24h: coin.price_change_percentage_24h
     }));
+
+    // 6. Store result in Redis for 30 seconds.
+    if (redis) {
+        try {
+            await redis.setEx(
+                cacheKey,
+                30,
+                JSON.stringify(prices)
+            );
+
+        } catch (error) {
+            console.error("Redis write failed:", error.message);
+        }
+    }
+
+    return prices;
 };
+
