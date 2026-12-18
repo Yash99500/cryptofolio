@@ -6,7 +6,8 @@ import {
     getAll,
     getOne,
     update,
-    remove
+    remove,
+    getPortfolioSummaryController
 } from "../controllers/portfolioController.js";
 
 import protect from "../middleware/authMiddleware.js";
@@ -21,5 +22,6 @@ router.get("/", getAll);
 router.get("/:portfolioId", getOne);
 router.patch("/:portfolioId", update);
 router.delete("/:portfolioId", remove);
+router.get("/:portfolioId/summary",getPortfolioSummaryController);
 
 export default router;

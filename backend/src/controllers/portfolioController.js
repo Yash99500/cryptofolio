@@ -6,6 +6,7 @@ import {
     updatePortfolio,
     deletePortfolio
 } from "../services/portfolioService.js";
+import { getPortfolioSummary } from "../services/portfolioSummaryService.js";
 
 // CREATE
 export const create = async (req, res, next) => {
@@ -89,6 +90,23 @@ export const remove = async (req, res, next) => {
         res.status(200).json({
             success: true,
             message: result.message
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getPortfolioSummaryController = async (req, res, next) => {
+    try {
+        const summary = await getPortfolioSummary({
+            portfolioId: req.params.portfolioId,
+            userId: req.user._id,
+            currency: req.query.currency || "usd"
+        });
+
+        res.status(200).json({
+            success: true,
+            summary
         });
     } catch (error) {
         next(error);
