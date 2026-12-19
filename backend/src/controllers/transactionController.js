@@ -1,6 +1,24 @@
+import { getTransactionHistory,
+        getTransactionAnalytics,
+         createTransaction
+ } from "../services/transactionService.js";
 
-import createTransaction from "../services/transactionService.js";
-import { getTransactionHistory } from "../services/transactionService.js";
+export const getTransactionAnalyticsController = async (req,res,next) => {
+    try {
+        const analytics = await getTransactionAnalytics({
+            portfolioId: req.params.portfolioId,
+            userId: req.user._id
+        });
+
+        res.status(200).json({
+            success: true,
+            analytics
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 export const getTransactions = async (req, res, next) => {
     try {
         const result = await getTransactionHistory({

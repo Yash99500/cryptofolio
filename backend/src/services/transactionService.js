@@ -13,6 +13,76 @@ const toDecimal128 = (value) => {
     );
 };
 
+export const getTransactionAnalytics = async ({
+    portfolioId,
+    userId
+}) => {
+    if (!mongoose.isValidObjectId(portfolioId)) {
+        const error = new Error("Invalid portfolio ID");
+        error.statusCode = 400;
+        throw error;
+    }
+
+    const portfolio = await Portfolio.findOne({
+        _id: portfolioId,
+        userId
+    }).select("_id").lean();
+
+    if (!portfolio) {
+        const error = new Error("Portfolio not found");
+        error.statusCode = 404;
+        throw error;
+    }
+
+    const result = await Transaction.aggregate([
+        {
+            $match: {
+                portfolioId: new mongoose.Types.ObjectId(portfolioId)
+            }
+        },
+        {
+            $group: {
+                _id: null,
+                totalTransactions: { $sum: 1 },
+                totalBuyValue: {
+                    $sum: {
+                        $cond: [
+                            { $eq: ["$type", "BUY"] },
+                            "$totalAmount",
+                            mongoose.Types.Decimal128.fromString("0")
+                        ]
+                    }
+                },
+                totalSellValue: {
+                    $sum: {
+                        $cond: [
+                            { $eq: ["$type", "SELL"] },
+                            "$totalAmount",
+                            mongoose.Types.Decimal128.fromString("0")
+                        ]
+                    }
+                }
+            }
+        },
+        {
+            $project: {
+                _id: 0,
+                totalTransactions: 1,
+                totalBuyValue: 1,
+                totalSellValue: 1
+            }
+        }
+    ]);
+
+    const analytics = result[0] || {
+        totalTransactions: 0,
+        totalBuyValue: mongoose.Types.Decimal128.fromString("0"),
+        totalSellValue: mongoose.Types.Decimal128.fromString("0")
+    };
+
+    return analytics;
+};
+
 export const getTransactionHistory = async ({
     portfolioId,
     userId,
@@ -77,7 +147,7 @@ export const getTransactionHistory = async ({
     };
 };
 
-const createTransaction = async ({
+export const createTransaction = async ({
     userId,
     portfolioId,
     assetId,
@@ -253,4 +323,3 @@ const createTransaction = async ({
     }
 };
 
-export default createTransaction;
